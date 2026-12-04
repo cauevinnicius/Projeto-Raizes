@@ -1,15 +1,19 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RaizesDoNordeste.API.Extensions;
 using RaizesDoNordeste.Application.DTOs;
 using RaizesDoNordeste.Application.DTOs.Auth;
 using RaizesDoNordeste.Application.Services;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace RaizesDoNordeste.API.Controllers;
 
 /// <summary>
-/// Controller para autenticação e autorização
+/// Cadastro e autenticação de usuários
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/auth")]
 [Produces("application/json")]
 public class AuthController : ControllerBase
 {
@@ -26,139 +30,96 @@ public class AuthController : ControllerBase
     /// Registrar novo usuário
     /// </summary>
     /// <remarks>
-    /// Cria uma nova conta de usuário com email e senha.
-    /// 
-    /// Requisitos de senha:
-    /// - Mínimo 8 caracteres
-    /// - Deve conter letras maiúsculas e minúsculas
-    /// - Deve conter números
-    /// - Pode conter caracteres especiais
+    /// Cria uma conta com o perfil padrão **Cliente**. A senha é armazenada somente como hash.
+    ///
+    /// Requisitos de senha: mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.
     /// </remarks>
-    /// <param name="request">Dados de registro</param>
-    /// <returns>Usuário criado com sucesso ou erro</returns>
     /// <response code="201">Usuário criado com sucesso</response>
-    /// <response code="400">Dados inválidos (senha fraca, não conferem, etc)</response>
+    /// <response code="400">Dados inválidos (campo ausente, senha fraca, senhas diferentes)</response>
     /// <response code="409">Email já registrado</response>
     [HttpPost("register")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(PadraoErroResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(PadraoErroResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        _logger.LogInformation("Tentativa de registro para email: {Email}", request.Email);
-
-        // Validar modelo
-        if (!ModelState.IsValid)
-        {
-            var erro = new PadraoErroResponse(
-                "ValidationError",
-                "Dados de registro inválidos",
-                HttpContext.Request.Path)
-            {
-                Details = ModelState.Values.SelectMany(v => v.Errors.Select(e => e.ErrorMessage))
-            };
-            return BadRequest(erro);
-        }
-
-        // Registrar usuário
         var (sucesso, mensagem, userId) = await _authService.RegisterAsync(request);
 
         if (!sucesso)
         {
-            var statusCode = mensagem.Contains("já registrado") ? StatusCodes.Status409Conflict : StatusCodes.Status400BadRequest;
-            var tipoErro = mensagem.Contains("já registrado") ? "ConflictError" : "ValidationError";
-            
-            var erro = new PadraoErroResponse(
-                tipoErro,
-                mensagem,
-                HttpContext.Request.Path)
-            {
-                RequestId = HttpContext.TraceIdentifier
-            };
-            
-            return statusCode == StatusCodes.Status409Conflict 
-                ? Conflict(erro) 
-                : BadRequest(erro);
+            if (mensagem == "Email já registrado")
+                return Conflict(ErroResponseFactory.Criar(HttpContext, "ConflictError", mensagem));
+
+            return BadRequest(ErroResponseFactory.Criar(HttpContext, "ValidationError", mensagem));
         }
 
-        _logger.LogInformation("Usuário registrado com sucesso: {UserId}", userId);
+        _logger.LogInformation("Usuário registrado: {UserId}", userId);
 
-        // Retornar usuário criado
         var usuario = new UserDto
         {
             Id = userId!,
             Email = request.Email,
             FullName = request.FullName,
-            Roles = new List<string> { "Cliente" } // Role padrão
+            Roles = new List<string> { Application.Security.Roles.Cliente }
         };
 
-        return CreatedAtAction(nameof(Register), new { userId }, usuario);
+        return StatusCode(StatusCodes.Status201Created, usuario);
     }
 
     /// <summary>
     /// Fazer login com email e senha
     /// </summary>
     /// <remarks>
-    /// Autentica um usuário e retorna um token JWT válido por 1 hora.
-    /// 
-    /// O token deve ser enviado em requisições subsequentes no header:
-    /// ```
-    /// Authorization: Bearer {token}
-    /// ```
+    /// Retorna um token JWT. Envie-o nas requisições seguintes no header
+    /// `Authorization: Bearer {token}`.
     /// </remarks>
-    /// <param name="request">Credenciais de login</param>
-    /// <returns>Token JWT e informações do usuário</returns>
     /// <response code="200">Login bem-sucedido com token JWT</response>
     /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Credenciais inválidas (email ou senha incorretos)</response>
+    /// <response code="401">Credenciais inválidas</response>
     [HttpPost("login")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(PadraoErroResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(PadraoErroResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        _logger.LogInformation("Tentativa de login para email: {Email}", request.Email);
-
-        // Validar modelo
-        if (!ModelState.IsValid)
-        {
-            var erro = new PadraoErroResponse(
-                "ValidationError",
-                "Dados de login inválidos",
-                HttpContext.Request.Path)
-            {
-                Details = ModelState.Values.SelectMany(v => v.Errors.Select(e => e.ErrorMessage))
-            };
-            return BadRequest(erro);
-        }
-
-        // Realizar login
         var (sucesso, token, mensagem, usuario) = await _authService.LoginAsync(request);
 
         if (!sucesso)
         {
-            var erro = new PadraoErroResponse(
-                "UnauthorizedError",
-                mensagem!,
-                HttpContext.Request.Path)
-            {
-                RequestId = HttpContext.TraceIdentifier
-            };
-            
-            _logger.LogWarning("Login falhou para email: {Email}. Motivo: {Motivo}", request.Email, mensagem);
-            return Unauthorized(erro);
+            // Não registra o e-mail informado no log (minimização de dados pessoais - LGPD).
+            _logger.LogWarning("Falha de login. RequestId: {RequestId}", HttpContext.TraceIdentifier);
+            return Unauthorized(ErroResponseFactory.Criar(HttpContext, "UnauthorizedError", mensagem!));
         }
 
-        _logger.LogInformation("Login bem-sucedido para usuário: {UserId}", usuario?.Id);
+        _logger.LogInformation("Login bem-sucedido: {UserId}", usuario!.Id);
 
-        // Retornar token e dados do usuário
-        var resposta = new LoginResponse
+        return Ok(new LoginResponse
         {
             Token = token!,
-            ExpiresIn = 3600, // 1 hora
-            Usuario = usuario!
-        };
+            ExpiresIn = _authService.ExpiracaoEmSegundos,
+            Usuario = usuario
+        });
+    }
 
-        return Ok(resposta);
+    /// <summary>
+    /// Dados do usuário autenticado
+    /// </summary>
+    /// <remarks>Útil para validar se o token enviado é aceito pela API.</remarks>
+    /// <response code="200">Dados extraídos do token</response>
+    /// <response code="401">Token ausente, inválido ou expirado</response>
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PadraoErroResponse), StatusCodes.Status401Unauthorized)]
+    public IActionResult Me()
+    {
+        return Ok(new UserDto
+        {
+            Id = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? string.Empty,
+            Email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue(JwtRegisteredClaimNames.Email) ?? string.Empty,
+            Roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList()
+        });
     }
 }

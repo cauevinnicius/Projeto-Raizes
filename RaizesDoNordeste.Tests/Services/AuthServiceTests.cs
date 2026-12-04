@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Moq;
 using RaizesDoNordeste.Application.DTOs.Auth;
 using RaizesDoNordeste.Application.Services;
+using RaizesDoNordeste.Application.Settings;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Xunit;
 
 namespace RaizesDoNordeste.Tests.Services;
@@ -13,20 +16,23 @@ namespace RaizesDoNordeste.Tests.Services;
 public class AuthServiceTests
 {
     private readonly Mock<UserManager<IdentityUser>> _userManagerMock;
-    private readonly Mock<IConfiguration> _configurationMock;
     private readonly AuthService _authService;
 
     public AuthServiceTests()
     {
         _userManagerMock = new Mock<UserManager<IdentityUser>>(
             new Mock<IUserStore<IdentityUser>>().Object,
-            null, null, null, null, null, null, null, null);
+            null!, null!, null!, null!, null!, null!, null!, null!);
 
-        _configurationMock = new Mock<IConfiguration>();
-        _configurationMock.Setup(x => x["JwtSecret"])
-            .Returns("minha-chave-secreta-super-longa-para-testes-de-autenticacao");
+        var jwtOptions = Options.Create(new JwtSettings
+        {
+            Secret = "minha-chave-secreta-super-longa-para-testes-de-autenticacao",
+            Issuer = "RaizesDoNordeste.Testes",
+            Audience = "RaizesDoNordeste.Testes",
+            ExpiracaoMinutos = 60
+        });
 
-        _authService = new AuthService(_userManagerMock.Object, _configurationMock.Object);
+        _authService = new AuthService(_userManagerMock.Object, jwtOptions);
     }
 
     #region Register Tests
@@ -313,6 +319,31 @@ public class AuthServiceTests
         {
             Assert.NotEmpty(parte);
         }
+    }
+
+    [Fact]
+    public async Task Login_TokenGerado_DeveConterRolesIssuerEAudience()
+    {
+        // Arrange
+        var request = new LoginRequest { Email = "gerente@example.com", Password = "Senha123!" };
+        var usuario = new IdentityUser { Id = "user-456", UserName = request.Email, Email = request.Email };
+
+        _userManagerMock.Setup(x => x.FindByEmailAsync(request.Email)).ReturnsAsync(usuario);
+        _userManagerMock.Setup(x => x.CheckPasswordAsync(usuario, request.Password)).ReturnsAsync(true);
+        _userManagerMock.Setup(x => x.GetRolesAsync(usuario)).ReturnsAsync(new[] { "Gerente", "Atendente" });
+
+        // Act
+        var (sucesso, token, _, _) = await _authService.LoginAsync(request);
+
+        // Assert
+        Assert.True(sucesso);
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        var roles = jwt.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
+        Assert.Contains("Gerente", roles);
+        Assert.Contains("Atendente", roles);
+        Assert.Equal("RaizesDoNordeste.Testes", jwt.Issuer);
+        Assert.Contains("RaizesDoNordeste.Testes", jwt.Audiences);
+        Assert.Equal("user-456", jwt.Subject);
     }
 
     #endregion

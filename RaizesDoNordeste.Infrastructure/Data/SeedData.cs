@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace RaizesDoNordeste.Infrastructure.Data;
@@ -24,6 +25,32 @@ public static class SeedData
             {
                 await roleManager.CreateAsync(new IdentityRole(roleName));
             }
+        }
+    }
+
+    /// <summary>
+    /// Cria usuários de teste por perfil a partir da seção "Seed:Usuarios" da configuração.
+    /// Fora de Development a seção fica vazia e nenhum usuário é criado.
+    /// </summary>
+    public static async Task SeedUsuariosAsync(IServiceProvider serviceProvider, IConfiguration configuration)
+    {
+        var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
+
+        foreach (var item in configuration.GetSection("Seed:Usuarios").GetChildren())
+        {
+            var email = item["Email"];
+            var senha = item["Senha"];
+            var role = item["Role"];
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senha) || string.IsNullOrWhiteSpace(role))
+                continue;
+
+            if (await userManager.FindByEmailAsync(email) != null)
+                continue;
+
+            var usuario = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
+            var resultado = await userManager.CreateAsync(usuario, senha);
+            if (resultado.Succeeded)
+                await userManager.AddToRoleAsync(usuario, role);
         }
     }
 

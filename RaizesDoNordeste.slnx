@@ -1,2 +1,7 @@
 <Solution>
+  <Project Path="RaizesDoNordeste.API/RaizesDoNordeste.API.csproj" />
+  <Project Path="RaizesDoNordeste.Application/RaizesDoNordeste.Application.csproj" />
+  <Project Path="RaizesDoNordeste.Domain/RaizesDoNordeste.Domain.csproj" />
+  <Project Path="RaizesDoNordeste.Infrastructure/RaizesDoNordeste.Infrastructure.csproj" />
+  <Project Path="RaizesDoNordeste.Tests/RaizesDoNordeste.Tests.csproj" />
 </Solution>
