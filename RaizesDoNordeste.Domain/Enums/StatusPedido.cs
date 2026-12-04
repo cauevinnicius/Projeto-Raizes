@@ -1,10 +1,5 @@
 namespace RaizesDoNordeste.Domain.Enums;
 
-/// <summary>
-/// Ciclo de vida do pedido.
-/// AguardandoPagamento → Pago → EmPreparo → Pronto → Entregue;
-/// PagamentoRecusado e Cancelado são estados finais alternativos.
-/// </summary>
 public enum StatusPedido
 {
     AguardandoPagamento = 1,

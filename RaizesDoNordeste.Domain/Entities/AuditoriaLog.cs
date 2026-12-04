@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa um registro de auditoria de ações sensíveis
-/// </summary>
 public class AuditoriaLog : EntityBase
 {
     public string? UsuarioId { get; set; }

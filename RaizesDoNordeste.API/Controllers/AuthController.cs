@@ -9,9 +9,6 @@ using System.Security.Claims;
 
 namespace RaizesDoNordeste.API.Controllers;
 
-/// <summary>
-/// Cadastro e autenticação de usuários
-/// </summary>
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
@@ -26,17 +23,8 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
-    /// <summary>
-    /// Registrar novo usuário
-    /// </summary>
-    /// <remarks>
-    /// Cria uma conta com o perfil padrão **Cliente**. A senha é armazenada somente como hash.
-    ///
-    /// Requisitos de senha: mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.
-    /// </remarks>
-    /// <response code="201">Usuário criado com sucesso</response>
-    /// <response code="400">Dados inválidos (campo ausente, senha fraca, senhas diferentes)</response>
-    /// <response code="409">Email já registrado</response>
+    [EndpointSummary("Cadastrar usuário")]
+    [EndpointDescription("Cria a conta com o perfil Cliente. Senha: mínimo 8 caracteres, com maiúscula, minúscula, número e símbolo.")]
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
@@ -67,16 +55,8 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, usuario);
     }
 
-    /// <summary>
-    /// Fazer login com email e senha
-    /// </summary>
-    /// <remarks>
-    /// Retorna um token JWT. Envie-o nas requisições seguintes no header
-    /// `Authorization: Bearer {token}`.
-    /// </remarks>
-    /// <response code="200">Login bem-sucedido com token JWT</response>
-    /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Credenciais inválidas</response>
+    [EndpointSummary("Login")]
+    [EndpointDescription("Retorna o token JWT. No Swagger, clique em Authorize e cole só o token.")]
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -88,7 +68,7 @@ public class AuthController : ControllerBase
 
         if (!sucesso)
         {
-            // Não registra o e-mail informado no log (minimização de dados pessoais - LGPD).
+            // não grava o e-mail no log (LGPD)
             _logger.LogWarning("Falha de login. RequestId: {RequestId}", HttpContext.TraceIdentifier);
             return Unauthorized(ErroResponseFactory.Criar(HttpContext, "UnauthorizedError", mensagem!));
         }
@@ -103,12 +83,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Dados do usuário autenticado
-    /// </summary>
-    /// <remarks>Útil para validar se o token enviado é aceito pela API.</remarks>
-    /// <response code="200">Dados extraídos do token</response>
-    /// <response code="401">Token ausente, inválido ou expirado</response>
+    [EndpointSummary("Dados do usuário logado")]
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]

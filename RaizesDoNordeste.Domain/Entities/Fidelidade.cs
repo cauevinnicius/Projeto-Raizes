@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa o programa de fidelização de um usuário
-/// </summary>
 public class Fidelidade : EntityBase
 {
     public string UsuarioId { get; set; } = string.Empty;
@@ -18,9 +15,6 @@ public class Fidelidade : EntityBase
         Pontos = 0;
     }
 
-    /// <summary>
-    /// Acumula pontos na fidelização (1 ponto = R$ 1)
-    /// </summary>
     public void AcumularPontos(decimal valor)
     {
         if (ConsentimentoFidelizacao)
@@ -30,9 +24,6 @@ public class Fidelidade : EntityBase
         }
     }
 
-    /// <summary>
-    /// Resgata pontos (deduz do saldo)
-    /// </summary>
     public bool ResgatarPontos(int pontos)
     {
         if (Pontos >= pontos)

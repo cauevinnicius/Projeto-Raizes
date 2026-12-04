@@ -96,6 +96,8 @@ Para usar no Swagger: faça `POST /api/auth/login`, copie o `token` e clique em 
 | POST | `/api/pedidos` | Autenticado | Cria pedido (`canalPedido` obrigatório) e reserva estoque |
 | GET | `/api/pedidos?canalPedido=APP&status=...&unidadeId=...&page=1&limit=10` | Autenticado | Lista pedidos com filtros (cliente vê só os próprios) |
 | GET | `/api/pedidos/{id}` | Autenticado | Detalhe do pedido (cliente só acessa os próprios) |
+| POST | `/api/pagamentos` | Autenticado | Paga o pedido pelo gateway simulado |
+| GET | `/api/pagamentos/pedido/{pedidoId}` | Autenticado | Consulta o pagamento de um pedido |
 | GET | `/health` | Público | Verificação de saúde da API |
 
 ### Regras de negócio implementadas
@@ -116,6 +118,24 @@ Para usar no Swagger: faça `POST /api/auth/login`, copie o `token` e clique em 
 - **Status inicial**: todo pedido nasce como `AguardandoPagamento`.
   Ciclo: `AguardandoPagamento → Pago → EmPreparo → Pronto → Entregue` (alternativos: `PagamentoRecusado`, `Cancelado`).
 - **Privacidade**: clientes só listam e consultam os próprios pedidos (pedido de terceiros retorna 404).
+
+### Pagamento simulado (mock)
+
+Nenhuma cobrança real é feita. O gateway externo é simulado e o resultado depende do `tokenPagamento`:
+
+| tokenPagamento | Resultado | Status do pedido |
+|---|---|---|
+| qualquer outro (ou PIX sem token) | Aprovado (201) | `Pago` |
+| `tok_recusado` | Recusado (201) — estoque é devolvido | `PagamentoRecusado` |
+| `tok_indisponivel` | Gateway fora do ar (503) | continua `AguardandoPagamento` |
+| `tok_lento` | Gateway não responde a tempo (503) | continua `AguardandoPagamento` |
+
+- **Formas**: `PIX`, `CREDITO`, `DEBITO`. Cartão exige `tokenPagamento`: a API nunca recebe o número do cartão.
+- **Timeout e nova tentativa**: cada chamada ao gateway espera no máximo 3 s e é repetida 1 vez em caso de
+  falha de comunicação (configurável em `Pagamento` no `appsettings.json`). Se ainda falhar, retorna 503 e o
+  cliente pode tentar de novo depois.
+- **Idempotência**: se o pedido já tem pagamento aprovado ou recusado, repetir a chamada devolve o mesmo
+  resultado (200) sem chamar o gateway de novo — o cliente nunca é cobrado duas vezes.
 
 A lista é atualizada a cada etapa; a documentação completa (exemplos e status codes) está no Swagger.
 
@@ -141,6 +161,7 @@ Todas as falhas retornam o mesmo formato:
 | 403 | ForbiddenError | Perfil sem permissão para o recurso |
 | 404 | NotFoundError | Recurso inexistente |
 | 409 | ConflictError | Conflito de regra (ex.: e-mail já cadastrado) |
+| 503 | ServiceUnavailableError | Gateway de pagamento indisponível |
 | 500 | InternalServerError | Erro inesperado (sem detalhes internos) |
 
 ## Segurança e LGPD

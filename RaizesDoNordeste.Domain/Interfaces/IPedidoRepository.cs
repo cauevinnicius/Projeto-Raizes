@@ -3,9 +3,6 @@ using RaizesDoNordeste.Domain.Enums;
 
 namespace RaizesDoNordeste.Domain.Interfaces;
 
-/// <summary>
-/// Filtros da listagem de pedidos.
-/// </summary>
 public record PedidoFiltro(
     int Pagina,
     int Limite,
@@ -14,9 +11,6 @@ public record PedidoFiltro(
     CanalPedido? Canal = null,
     StatusPedido? Status = null);
 
-/// <summary>
-/// Acesso a dados de pedidos.
-/// </summary>
 public interface IPedidoRepository
 {
     Task AdicionarAsync(Pedido pedido);

@@ -10,9 +10,6 @@ using Xunit;
 
 namespace RaizesDoNordeste.Tests.Services;
 
-/// <summary>
-/// Testes unitários para AuthService
-/// </summary>
 public class AuthServiceTests
 {
     private readonly Mock<UserManager<IdentityUser>> _userManagerMock;
@@ -310,11 +307,11 @@ public class AuthServiceTests
         Assert.True(sucesso);
         Assert.NotNull(token);
         
-        // Token deve ter 3 partes separadas por ponto
+        // JWT tem 3 partes separadas por ponto
         var partes = token.Split('.');
         Assert.Equal(3, partes.Length);
         
-        // Cada parte deve ser non-empty
+        // nenhuma parte pode ser vazia
         foreach (var parte in partes)
         {
             Assert.NotEmpty(parte);

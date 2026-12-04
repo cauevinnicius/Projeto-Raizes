@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa o estoque de um produto em uma unidade
-/// </summary>
 public class Estoque : EntityBase
 {
     public Guid UnidadeId { get; set; }

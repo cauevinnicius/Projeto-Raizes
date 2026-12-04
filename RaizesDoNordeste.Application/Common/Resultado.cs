@@ -1,20 +1,14 @@
 namespace RaizesDoNordeste.Application.Common;
 
-/// <summary>
-/// Tipos de falha de negócio, traduzidos pela API em status HTTP.
-/// </summary>
 public enum TipoFalha
 {
     Nenhuma = 0,
     Validacao,      // 400
     NaoEncontrado,  // 404
-    Conflito        // 409
+    Conflito,       // 409
+    ServicoIndisponivel // 503
 }
 
-/// <summary>
-/// Resultado de uma operação de serviço: sucesso com valor ou falha tipada com mensagem.
-/// Evita usar exceções para fluxos de negócio esperados.
-/// </summary>
 public class Resultado<T>
 {
     public bool Sucesso => Falha == TipoFalha.Nenhuma;
@@ -33,4 +27,5 @@ public class Resultado<T>
     public static Resultado<T> NaoEncontrado(string mensagem) => new(default, TipoFalha.NaoEncontrado, mensagem);
     public static Resultado<T> Conflito(string mensagem) => new(default, TipoFalha.Conflito, mensagem);
     public static Resultado<T> Invalido(string mensagem) => new(default, TipoFalha.Validacao, mensagem);
+    public static Resultado<T> Indisponivel(string mensagem) => new(default, TipoFalha.ServicoIndisponivel, mensagem);
 }

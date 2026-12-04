@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa um item dentro de um pedido
-/// </summary>
 public class ItemPedido : EntityBase
 {
     public Guid PedidoId { get; set; }
@@ -15,9 +12,6 @@ public class ItemPedido : EntityBase
     public Pedido? Pedido { get; set; }
     public Produto? Produto { get; set; }
 
-    /// <summary>
-    /// Subtotal do item (quantidade * preço - desconto)
-    /// </summary>
     public decimal SubTotal => (Quantidade * PrecoUnitario) - Desconto;
 
     public ItemPedido() { }

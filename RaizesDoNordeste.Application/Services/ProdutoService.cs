@@ -6,14 +6,9 @@ using RaizesDoNordeste.Domain.Interfaces;
 
 namespace RaizesDoNordeste.Application.Services;
 
-/// <summary>
-/// Casos de uso do cardápio por unidade.
-/// </summary>
 public class ProdutoService
 {
-    /// <summary>
-    /// Regra de negócio: unidades de formato reduzido operam com cardápio enxuto.
-    /// </summary>
+    // unidade de formato reduzido trabalha com cardápio menor
     public const int LimiteCardapioFormatoReduzido = 15;
 
     private readonly IProdutoRepository _produtos;
@@ -25,9 +20,6 @@ public class ProdutoService
         _unidades = unidades;
     }
 
-    /// <summary>
-    /// Cardápio público da unidade: somente produtos ativos de unidades ativas.
-    /// </summary>
     public async Task<Resultado<PaginaResponse<ProdutoResponse>>> ListarCardapioAsync(Guid unidadeId, PaginacaoQuery paginacao)
     {
         var unidade = await _unidades.ObterPorIdAsync(unidadeId);

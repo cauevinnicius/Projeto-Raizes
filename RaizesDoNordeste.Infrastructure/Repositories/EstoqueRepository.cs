@@ -10,10 +10,8 @@ public class EstoqueRepository : IEstoqueRepository
 
     public EstoqueRepository(RaizesDbContext context) => _context = context;
 
-    /// <summary>
-    /// UPDATE condicional (WHERE Quantidade >= x): a verificação e a baixa acontecem no mesmo comando,
-    /// evitando venda acima do estoque quando há pedidos simultâneos (horário de pico).
-    /// </summary>
+    // confere o saldo e baixa no mesmo UPDATE, assim dois pedidos ao mesmo tempo
+    // não conseguem vender o mesmo item
     public async Task<bool> TentarBaixarAsync(Guid unidadeId, Guid produtoId, int quantidade)
     {
         var agora = DateTime.UtcNow;

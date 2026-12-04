@@ -5,9 +5,6 @@ using RaizesDoNordeste.Domain.Entities;
 
 namespace RaizesDoNordeste.Infrastructure.Data;
 
-/// <summary>
-/// DbContext principal da aplicação Raízes do Nordeste
-/// </summary>
 public class RaizesDbContext : IdentityDbContext
 {
     public RaizesDbContext(DbContextOptions<RaizesDbContext> options) : base(options)
@@ -27,7 +24,7 @@ public class RaizesDbContext : IdentityDbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configurações de Unidade
+        // Unidade
         modelBuilder.Entity<Unidade>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -43,7 +40,7 @@ public class RaizesDbContext : IdentityDbContext
             entity.HasIndex(e => e.Uf);
         });
 
-        // Configurações de Produto
+        // Produto
         modelBuilder.Entity<Produto>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -59,7 +56,7 @@ public class RaizesDbContext : IdentityDbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Configurações de Estoque
+        // Estoque
         modelBuilder.Entity<Estoque>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -77,12 +74,12 @@ public class RaizesDbContext : IdentityDbContext
             entity.HasIndex(new[] { nameof(Estoque.UnidadeId), nameof(Estoque.ProdutoId) }).IsUnique();
         });
 
-        // Configurações de Pedido
+        // Pedido
         modelBuilder.Entity<Pedido>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.UsuarioId).IsRequired().HasMaxLength(450);
-            // Enums gravados como texto: legíveis no banco e estáveis se a ordem do enum mudar
+            // salva o enum como texto pra ficar legível no banco
             entity.Property(e => e.CanalPedido).IsRequired().HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.StatusPedido).IsRequired().HasConversion<string>().HasMaxLength(30);
             entity.HasOne<IdentityUser>()
@@ -105,7 +102,7 @@ public class RaizesDbContext : IdentityDbContext
             entity.HasIndex(e => e.CanalPedido);
         });
 
-        // Configurações de ItemPedido
+        // ItemPedido
         modelBuilder.Entity<ItemPedido>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -119,11 +116,13 @@ public class RaizesDbContext : IdentityDbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Configurações de Pagamento
+        // Pagamento
         modelBuilder.Entity<Pagamento>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.StatusPagamento).IsRequired().HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.FormaPagamento).IsRequired().HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.CodigoTransacao).HasMaxLength(100);
             entity.Property(e => e.Resultado).HasMaxLength(1000);
             entity.Property(e => e.ValorProcessado).HasPrecision(10, 2).IsRequired();
             entity.HasQueryFilter(e => !e.Deletado);
@@ -133,7 +132,7 @@ public class RaizesDbContext : IdentityDbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Configurações de Fidelidade
+        // Fidelidade
         modelBuilder.Entity<Fidelidade>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -148,14 +147,14 @@ public class RaizesDbContext : IdentityDbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Configurações de AuditoriaLog
+        // AuditoriaLog
         modelBuilder.Entity<AuditoriaLog>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Acao).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Descricao).HasMaxLength(2000);
             entity.Property(e => e.IpAddress).HasMaxLength(50);
-            // Sem FK: o log de auditoria deve sobreviver à exclusão/anonimização do usuário
+            // sem FK pra não perder o log se o usuário for excluído
             entity.Property(e => e.UsuarioId).HasMaxLength(450);
             entity.HasQueryFilter(e => !e.Deletado);
             entity.HasIndex(e => e.DataCriacao);

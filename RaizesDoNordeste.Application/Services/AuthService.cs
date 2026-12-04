@@ -10,9 +10,6 @@ using System.Text;
 
 namespace RaizesDoNordeste.Application.Services;
 
-/// <summary>
-/// Serviço de autenticação: cadastro de usuários e emissão de token JWT.
-/// </summary>
 public class AuthService
 {
     private readonly UserManager<IdentityUser> _userManager;
@@ -24,9 +21,6 @@ public class AuthService
         _jwt = jwtOptions.Value;
     }
 
-    /// <summary>
-    /// Registra um novo usuário com o perfil padrão "Cliente".
-    /// </summary>
     public async Task<(bool Success, string Message, string? UserId)> RegisterAsync(RegisterRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email))
@@ -52,7 +46,7 @@ public class AuthService
             EmailConfirmed = true // confirmação de e-mail fora do escopo do MVP
         };
 
-        // O Identity armazena apenas o hash da senha (PBKDF2), nunca o texto puro.
+        // o Identity salva só o hash da senha, nunca a senha em si
         var resultado = await _userManager.CreateAsync(novoUsuario, request.Password);
         if (!resultado.Succeeded)
         {
@@ -65,9 +59,6 @@ public class AuthService
         return (true, "Usuário registrado com sucesso", novoUsuario.Id);
     }
 
-    /// <summary>
-    /// Valida as credenciais e retorna um token JWT com os perfis do usuário.
-    /// </summary>
     public async Task<(bool Success, string? Token, string? Message, UserDto? Usuario)> LoginAsync(LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
@@ -95,9 +86,6 @@ public class AuthService
         return (true, token, "Login realizado com sucesso", usuarioDto);
     }
 
-    /// <summary>
-    /// Tempo de validade do token, em segundos.
-    /// </summary>
     public int ExpiracaoEmSegundos => _jwt.ExpiracaoMinutos * 60;
 
     private string GerarTokenJwt(IdentityUser usuario, IEnumerable<string> roles)

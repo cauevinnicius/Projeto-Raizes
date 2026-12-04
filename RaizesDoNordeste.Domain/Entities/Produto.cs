@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa um produto do cardápio de uma unidade
-/// </summary>
 public class Produto : EntityBase
 {
     public Guid UnidadeId { get; set; }

@@ -8,9 +8,6 @@ using RaizesDoNordeste.Application.Services;
 
 namespace RaizesDoNordeste.API.Controllers;
 
-/// <summary>
-/// Produtos do cardápio
-/// </summary>
 [ApiController]
 [Route("api/produtos")]
 [Produces("application/json")]
@@ -20,11 +17,7 @@ public class ProdutosController : ControllerBase
 
     public ProdutosController(ProdutoService produtos) => _produtos = produtos;
 
-    /// <summary>
-    /// Obter produto por ID
-    /// </summary>
-    /// <response code="200">Produto encontrado</response>
-    /// <response code="404">Produto não encontrado</response>
+    [EndpointSummary("Buscar produto por id")]
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status200OK)]
@@ -35,19 +28,8 @@ public class ProdutosController : ControllerBase
         return resultado.Sucesso ? Ok(resultado.Valor) : this.RespostaDeFalha(resultado);
     }
 
-    /// <summary>
-    /// Atualizar produto (Admin ou Gerente)
-    /// </summary>
-    /// <remarks>
-    /// Permite alterar nome, descrição, preço e disponibilidade (`ativo`).
-    /// Desativar é a forma de tirar do cardápio itens sazonais fora de época, sem perder o histórico de pedidos.
-    /// </remarks>
-    /// <response code="200">Produto atualizado</response>
-    /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Não autenticado</response>
-    /// <response code="403">Perfil sem permissão</response>
-    /// <response code="404">Produto não encontrado</response>
-    /// <response code="409">Nome duplicado na unidade</response>
+    [EndpointSummary("Atualizar produto (Admin ou Gerente)")]
+    [EndpointDescription("Use ativo=false para tirar o produto do cardápio (ex: produto sazonal fora de época).")]
     [HttpPut("{id:guid}")]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Gerente}")]
     [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status200OK)]

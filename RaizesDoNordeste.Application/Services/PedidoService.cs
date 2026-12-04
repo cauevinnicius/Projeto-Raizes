@@ -6,9 +6,6 @@ using RaizesDoNordeste.Domain.Interfaces;
 
 namespace RaizesDoNordeste.Application.Services;
 
-/// <summary>
-/// Casos de uso de pedidos: criação (com reserva de estoque), consulta e listagem com filtros.
-/// </summary>
 public class PedidoService
 {
     private readonly IPedidoRepository _pedidos;
@@ -27,10 +24,6 @@ public class PedidoService
         _uow = uow;
     }
 
-    /// <summary>
-    /// Cria o pedido em status AguardandoPagamento e reserva (baixa) o estoque da unidade.
-    /// Pedido e baixa de estoque são gravados na mesma transação: ou tudo, ou nada.
-    /// </summary>
     public async Task<Resultado<PedidoResponse>> CriarAsync(CriarPedidoRequest request, UsuarioAtual usuario)
     {
         var unidadeId = request.UnidadeId!.Value;
@@ -40,7 +33,7 @@ public class PedidoService
         if (!unidade.Ativa)
             return Resultado<PedidoResponse>.Conflito("Unidade inativa não recebe pedidos");
 
-        // Itens repetidos do mesmo produto são somados
+        // se o mesmo produto vier repetido, soma as quantidades
         var itens = request.Itens!
             .GroupBy(i => i.ProdutoId!.Value)
             .Select(g => (ProdutoId: g.Key, Quantidade: g.Sum(i => i.Quantidade)))
@@ -63,6 +56,7 @@ public class PedidoService
         foreach (var item in itens)
             pedido.AdicionarItem(produtos[item.ProdutoId], item.Quantidade);
 
+        // pedido e baixa de estoque na mesma transação: ou grava tudo ou nada
         await _uow.IniciarTransacaoAsync();
         try
         {
@@ -90,28 +84,22 @@ public class PedidoService
         return Resultado<PedidoResponse>.Ok(Mapear(pedido));
     }
 
-    /// <summary>
-    /// Detalhe do pedido. Clientes só enxergam os próprios pedidos (404 para os demais,
-    /// para não revelar a existência de pedidos de terceiros).
-    /// </summary>
     public async Task<Resultado<PedidoResponse>> ObterAsync(Guid id, UsuarioAtual usuario)
     {
         var pedido = await _pedidos.ObterPorIdAsync(id);
+        // cliente só vê o próprio pedido (404 pra não revelar pedido de outra pessoa)
         if (pedido is null || (!usuario.EhEquipe && pedido.UsuarioId != usuario.Id))
             return Resultado<PedidoResponse>.NaoEncontrado("Pedido não encontrado");
 
         return Resultado<PedidoResponse>.Ok(Mapear(pedido));
     }
 
-    /// <summary>
-    /// Lista pedidos com filtros. Para clientes, o filtro por usuário é aplicado automaticamente.
-    /// </summary>
     public async Task<PaginaResponse<PedidoResponse>> ListarAsync(PedidoFiltroQuery query, UsuarioAtual usuario)
     {
         var filtro = new PedidoFiltro(
             query.Page,
             query.Limit,
-            UsuarioId: usuario.EhEquipe ? null : usuario.Id,
+            UsuarioId: usuario.EhEquipe ? null : usuario.Id, // cliente só lista os seus
             UnidadeId: query.UnidadeId,
             Canal: query.CanalPedido,
             Status: query.Status);

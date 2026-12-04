@@ -2,10 +2,6 @@ using RaizesDoNordeste.API.Extensions;
 
 namespace RaizesDoNordeste.API.Middleware;
 
-/// <summary>
-/// Captura exceções não tratadas e devolve o erro padronizado (500),
-/// sem expor detalhes internos (stack trace) ao cliente.
-/// </summary>
 public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;

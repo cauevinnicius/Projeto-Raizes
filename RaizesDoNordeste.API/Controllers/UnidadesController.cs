@@ -10,9 +10,6 @@ using RaizesDoNordeste.Application.Services;
 
 namespace RaizesDoNordeste.API.Controllers;
 
-/// <summary>
-/// Unidades da rede e cardápio por unidade
-/// </summary>
 [ApiController]
 [Route("api/unidades")]
 [Produces("application/json")]
@@ -27,15 +24,8 @@ public class UnidadesController : ControllerBase
         _produtos = produtos;
     }
 
-    /// <summary>
-    /// Listar unidades (paginado)
-    /// </summary>
-    /// <remarks>
-    /// Público. Por padrão lista apenas unidades ativas; `incluirInativas=true` só tem efeito
-    /// para os perfis Admin e Gerente.
-    /// </remarks>
-    /// <response code="200">Página de unidades</response>
-    /// <response code="400">Parâmetros de paginação inválidos</response>
+    [EndpointSummary("Listar unidades")]
+    [EndpointDescription("incluirInativas=true só funciona para Admin e Gerente.")]
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PaginaResponse<UnidadeResponse>), StatusCodes.Status200OK)]
@@ -46,11 +36,7 @@ public class UnidadesController : ControllerBase
         return Ok(await _unidades.ListarAsync(paginacao, podeVerInativas));
     }
 
-    /// <summary>
-    /// Obter unidade por ID
-    /// </summary>
-    /// <response code="200">Unidade encontrada</response>
-    /// <response code="404">Unidade não encontrada</response>
+    [EndpointSummary("Buscar unidade por id")]
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(UnidadeResponse), StatusCodes.Status200OK)]
@@ -61,14 +47,8 @@ public class UnidadesController : ControllerBase
         return resultado.Sucesso ? Ok(resultado.Valor) : this.RespostaDeFalha(resultado);
     }
 
-    /// <summary>
-    /// Cadastrar unidade (somente Admin)
-    /// </summary>
-    /// <response code="201">Unidade criada</response>
-    /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Não autenticado</response>
-    /// <response code="403">Perfil sem permissão (apenas Admin)</response>
-    /// <response code="409">Nome de unidade já utilizado</response>
+    [EndpointSummary("Cadastrar unidade (Admin)")]
+    [EndpointDescription("formato: CozinhaCompleta ou Reduzido.")]
     [HttpPost]
     [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(typeof(UnidadeResponse), StatusCodes.Status201Created)]
@@ -85,15 +65,7 @@ public class UnidadesController : ControllerBase
         return CreatedAtAction(nameof(Obter), new { id = resultado.Valor!.Id }, resultado.Valor);
     }
 
-    /// <summary>
-    /// Atualizar unidade (Admin ou Gerente)
-    /// </summary>
-    /// <response code="200">Unidade atualizada</response>
-    /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Não autenticado</response>
-    /// <response code="403">Perfil sem permissão</response>
-    /// <response code="404">Unidade não encontrada</response>
-    /// <response code="409">Nome de unidade já utilizado</response>
+    [EndpointSummary("Atualizar unidade (Admin ou Gerente)")]
     [HttpPut("{id:guid}")]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Gerente}")]
     [ProducesResponseType(typeof(UnidadeResponse), StatusCodes.Status200OK)]
@@ -108,16 +80,8 @@ public class UnidadesController : ControllerBase
         return resultado.Sucesso ? Ok(resultado.Valor) : this.RespostaDeFalha(resultado);
     }
 
-    /// <summary>
-    /// Cardápio da unidade (paginado)
-    /// </summary>
-    /// <remarks>
-    /// Público. Retorna apenas produtos ativos, com a quantidade em estoque da unidade e o indicador
-    /// `disponivel` (ativo e com estoque &gt; 0).
-    /// </remarks>
-    /// <response code="200">Página do cardápio</response>
-    /// <response code="400">Parâmetros de paginação inválidos</response>
-    /// <response code="404">Unidade não encontrada ou inativa</response>
+    [EndpointSummary("Cardápio da unidade")]
+    [EndpointDescription("Mostra só os produtos ativos, com a quantidade em estoque e se está disponível.")]
     [HttpGet("{unidadeId:guid}/produtos")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PaginaResponse<ProdutoResponse>), StatusCodes.Status200OK)]
@@ -129,19 +93,8 @@ public class UnidadesController : ControllerBase
         return resultado.Sucesso ? Ok(resultado.Valor) : this.RespostaDeFalha(resultado);
     }
 
-    /// <summary>
-    /// Cadastrar produto no cardápio da unidade (Admin ou Gerente)
-    /// </summary>
-    /// <remarks>
-    /// Cria o produto e o registro de estoque inicial na unidade.
-    /// Unidades de formato **Reduzido** aceitam no máximo 15 produtos ativos.
-    /// </remarks>
-    /// <response code="201">Produto criado</response>
-    /// <response code="400">Dados inválidos</response>
-    /// <response code="401">Não autenticado</response>
-    /// <response code="403">Perfil sem permissão</response>
-    /// <response code="404">Unidade não encontrada</response>
-    /// <response code="409">Nome duplicado na unidade ou limite do formato reduzido atingido</response>
+    [EndpointSummary("Cadastrar produto na unidade (Admin ou Gerente)")]
+    [EndpointDescription("Cria o produto já com o estoque inicial. Unidade de formato Reduzido aceita no máximo 15 produtos ativos.")]
     [HttpPost("{unidadeId:guid}/produtos")]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Gerente}")]
     [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status201Created)]

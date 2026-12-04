@@ -379,6 +379,10 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CodigoTransacao")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("DataAtualizacao")
                         .HasColumnType("TEXT");
 
@@ -387,6 +391,11 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
 
                     b.Property<bool>("Deletado")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("FormaPagamento")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("PedidoId")
                         .HasColumnType("TEXT");
@@ -400,6 +409,9 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("ValorProcessado")
                         .HasPrecision(10, 2)

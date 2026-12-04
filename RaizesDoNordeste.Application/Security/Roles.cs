@@ -1,8 +1,5 @@
 namespace RaizesDoNordeste.Application.Security;
 
-/// <summary>
-/// Perfis de acesso da aplicação.
-/// </summary>
 public static class Roles
 {
     public const string Admin = "Admin";

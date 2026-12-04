@@ -2,12 +2,8 @@ using RaizesDoNordeste.Domain.Enums;
 
 namespace RaizesDoNordeste.Domain.Entities;
 
-/// <summary>
-/// Representa um pedido realizado na rede
-/// </summary>
 public class Pedido : EntityBase
 {
-    /// <summary>Usuário que registrou o pedido (Id do ASP.NET Identity).</summary>
     public string UsuarioId { get; set; } = string.Empty;
     public Guid UnidadeId { get; set; }
     public CanalPedido CanalPedido { get; set; }
@@ -15,7 +11,6 @@ public class Pedido : EntityBase
     public decimal ValorTotal { get; set; }
     public string Observacoes { get; set; } = string.Empty;
 
-    // Relacionamentos
     public ICollection<ItemPedido> Itens { get; set; } = new List<ItemPedido>();
     public Unidade? Unidade { get; set; }
     public Pagamento? Pagamento { get; set; }
@@ -30,20 +25,28 @@ public class Pedido : EntityBase
         Observacoes = observacoes;
     }
 
-    /// <summary>
-    /// Adiciona um item usando o preço vigente do produto (o cliente não informa preço).
-    /// </summary>
     public void AdicionarItem(Produto produto, int quantidade)
     {
         Itens.Add(new ItemPedido(Id, produto.Id, quantidade, produto.Preco) { Produto = produto });
         CalcularValorTotal();
     }
 
-    /// <summary>
-    /// Calcula o valor total do pedido baseado nos itens
-    /// </summary>
     public void CalcularValorTotal()
     {
         ValorTotal = Itens.Sum(i => i.SubTotal);
+    }
+
+    public bool AguardandoPagamento => StatusPedido == StatusPedido.AguardandoPagamento;
+
+    public void MarcarComoPago()
+    {
+        StatusPedido = StatusPedido.Pago;
+        DataAtualizacao = DateTime.UtcNow;
+    }
+
+    public void MarcarPagamentoRecusado()
+    {
+        StatusPedido = StatusPedido.PagamentoRecusado;
+        DataAtualizacao = DateTime.UtcNow;
     }
 }

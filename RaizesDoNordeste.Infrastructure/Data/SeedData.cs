@@ -4,14 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace RaizesDoNordeste.Infrastructure.Data;
 
-/// <summary>
-/// Serviço para popular dados iniciais no banco (roles, etc)
-/// </summary>
 public static class SeedData
 {
-    /// <summary>
-    /// Popula roles padrão da aplicação
-    /// </summary>
     public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -28,10 +22,6 @@ public static class SeedData
         }
     }
 
-    /// <summary>
-    /// Cria usuários de teste por perfil a partir da seção "Seed:Usuarios" da configuração.
-    /// Fora de Development a seção fica vazia e nenhum usuário é criado.
-    /// </summary>
     public static async Task SeedUsuariosAsync(IServiceProvider serviceProvider, IConfiguration configuration)
     {
         var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
@@ -54,16 +44,13 @@ public static class SeedData
         }
     }
 
-    /// <summary>
-    /// Popula dados iniciais de teste (unidades, produtos, etc)
-    /// </summary>
     public static async Task SeedInitialDataAsync(RaizesDbContext context)
     {
-        // Verificar se já existem dados
+        // se já tem unidade cadastrada, não faz nada
         if (context.Unidades.Any())
             return;
 
-        // Criar unidades de teste
+        // unidades
         var unidades = new[]
         {
             new Domain.Entities.Unidade("Fortaleza Centro", "Rua Principal, 123", "(85) 1234-5678", "CE"),
@@ -75,7 +62,7 @@ public static class SeedData
         await context.Unidades.AddRangeAsync(unidades);
         await context.SaveChangesAsync();
 
-        // Criar produtos para cada unidade
+        // mesmo cardápio inicial pra todas
         var produtos = new List<Domain.Entities.Produto>();
 
         foreach (var unidade in unidades)
@@ -90,7 +77,7 @@ public static class SeedData
         await context.Produtos.AddRangeAsync(produtos);
         await context.SaveChangesAsync();
 
-        // Criar estoque para cada produto por unidade
+        // estoque inicial de 100 de cada produto
         var estoques = new List<Domain.Entities.Estoque>();
 
         foreach (var produto in produtos)

@@ -6,9 +6,6 @@ namespace RaizesDoNordeste.API.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {
-    /// <summary>
-    /// Monta o usuário da operação a partir das claims do token JWT.
-    /// </summary>
     public static UsuarioAtual ParaUsuarioAtual(this ClaimsPrincipal user)
     {
         var id = user.FindFirstValue(ClaimTypes.NameIdentifier)

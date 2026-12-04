@@ -5,9 +5,6 @@ using RaizesDoNordeste.Domain.Interfaces;
 
 namespace RaizesDoNordeste.Application.Services;
 
-/// <summary>
-/// Casos de uso de gestão das unidades da rede.
-/// </summary>
 public class UnidadeService
 {
     private readonly IUnidadeRepository _repositorio;

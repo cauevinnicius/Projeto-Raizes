@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RaizesDoNordeste.API.Extensions;
 using RaizesDoNordeste.API.Middleware;
+using RaizesDoNordeste.API.Swagger;
 using RaizesDoNordeste.Application.Services;
 using RaizesDoNordeste.Application.Settings;
 using RaizesDoNordeste.Infrastructure;
@@ -15,19 +16,20 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---------- Configurações ----------
+// Configurações
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
 if (string.IsNullOrWhiteSpace(jwtSettings.Secret) || jwtSettings.Secret.Length < 32)
     throw new InvalidOperationException("Configure 'Jwt:Secret' com no mínimo 32 caracteres (appsettings ou variável de ambiente Jwt__Secret).");
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<PagamentoSettings>(builder.Configuration.GetSection(PagamentoSettings.SectionName));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=raizes.db";
 
-// ---------- Persistência ----------
+// Banco de dados
 builder.Services.AddDbContext<RaizesDbContext>(options => options.UseSqlite(connectionString));
 
-// ---------- Identity (hash de senha + roles) ----------
+// Usuários e senhas (Identity)
 builder.Services.AddIdentityCore<IdentityUser>(options =>
     {
         options.User.RequireUniqueEmail = true;
@@ -40,14 +42,15 @@ builder.Services.AddIdentityCore<IdentityUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<RaizesDbContext>();
 
-// ---------- Repositórios e serviços de aplicação ----------
+// Repositórios e serviços
 builder.Services.AddRepositorios();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UnidadeService>();
 builder.Services.AddScoped<ProdutoService>();
 builder.Services.AddScoped<PedidoService>();
+builder.Services.AddScoped<PagamentoService>();
 
-// ---------- Autenticação JWT ----------
+// Login com JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -64,7 +67,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
 
-        // 401 e 403 também seguem o formato de erro padronizado
+        // 401 e 403 também usam nosso formato de erro
         options.Events = new JwtBearerEvents
         {
             OnChallenge = async context =>
@@ -85,10 +88,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// ---------- Controllers + erro de validação padronizado ----------
+// Controllers
 builder.Services.AddControllers(options =>
     {
-        // Mensagens de binding (query string / rota) em português
+        // mensagens de erro da query string em português
         var m = options.ModelBindingMessageProvider;
         m.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"O valor '{valor}' é inválido para {campo}");
         m.SetValueIsInvalidAccessor(valor => $"O valor '{valor}' é inválido");
@@ -100,7 +103,7 @@ builder.Services.AddControllers(options =>
         m.SetMissingRequestBodyRequiredValueAccessor(() => "O corpo da requisição é obrigatório");
     })
     .AddJsonOptions(options =>
-        // Enums trafegam como texto ("APP", "CozinhaCompleta"...); números não são aceitos
+        // enums aparecem como texto no JSON (ex: "APP")
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)))
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -112,10 +115,12 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddHealthChecks();
 
-// ---------- Swagger / OpenAPI ----------
+// Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
+    c.OperationFilter<DescricaoEndpointFilter>();
+
     c.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Raízes do Nordeste - API",
@@ -143,14 +148,6 @@ builder.Services.AddSwaggerGen(c =>
             Array.Empty<string>()
         }
     });
-
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{typeof(Program).Assembly.GetName().Name}.xml");
-    if (File.Exists(xmlPath))
-        c.IncludeXmlComments(xmlPath);
-
-    var xmlApplication = Path.Combine(AppContext.BaseDirectory, "RaizesDoNordeste.Application.xml");
-    if (File.Exists(xmlApplication))
-        c.IncludeXmlComments(xmlApplication);
 });
 
 builder.Services.AddCors(options =>
@@ -160,7 +157,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// ---------- Migrations + seed ----------
+// Cria/atualiza o banco e insere os dados iniciais
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -171,10 +168,9 @@ using (var scope = app.Services.CreateScope())
     await SeedData.SeedInitialDataAsync(context);
 }
 
-// ---------- Pipeline ----------
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// Swagger habilitado em todos os ambientes para permitir avaliação pública da API
+// Swagger liberado em qualquer ambiente para a avaliação
 app.UseSwagger();
 app.UseSwaggerUI(c => c.DocumentTitle = "Raízes do Nordeste - API");
 
@@ -188,5 +184,4 @@ app.MapControllers();
 
 app.Run();
 
-/// <summary>Exposto para testes de integração.</summary>
-public partial class Program { }
+public partial class Program { } // usado em testes de integração

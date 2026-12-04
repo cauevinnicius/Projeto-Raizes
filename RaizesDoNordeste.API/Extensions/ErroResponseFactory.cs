@@ -3,9 +3,6 @@ using RaizesDoNordeste.Application.DTOs;
 
 namespace RaizesDoNordeste.API.Extensions;
 
-/// <summary>
-/// Cria respostas de erro no formato padronizado da API.
-/// </summary>
 public static class ErroResponseFactory
 {
     public static PadraoErroResponse Criar(HttpContext context, string error, string message, object? details = null)
@@ -15,16 +12,11 @@ public static class ErroResponseFactory
             RequestId = context.TraceIdentifier
         };
 
-    /// <summary>
-    /// Converte os erros de validação em { campo: [mensagens] }.
-    /// Erros de conversão do JSON (ex.: texto em campo numérico, enum inexistente) são
-    /// traduzidos para uma mensagem amigável, sem expor detalhes internos do framework.
-    /// </summary>
     public static Dictionary<string, string[]> DetalhesDeValidacao(ModelStateDictionary modelState)
     {
         var erros = modelState.Where(e => e.Value?.Errors.Count > 0).ToList();
 
-        // Se o JSON não pôde ser lido, o "corpo obrigatório" é consequência: mostra só a causa.
+        // se o JSON veio com erro, mostra só o campo com problema
         var errosDeJson = erros.Where(e => e.Key.StartsWith('$')).ToList();
         if (errosDeJson.Count > 0)
         {
@@ -43,12 +35,12 @@ public static class ErroResponseFactory
                 .ToArray());
     }
 
-    /// <summary>Valores aceitos dos campos enumerados, para orientar o consumidor da API.</summary>
     private static readonly Dictionary<string, string[]> ValoresAceitos = new(StringComparer.OrdinalIgnoreCase)
     {
         ["canalPedido"] = Enum.GetNames<Domain.Enums.CanalPedido>(),
         ["status"] = Enum.GetNames<Domain.Enums.StatusPedido>(),
-        ["formato"] = Enum.GetNames<Domain.Enums.FormatoUnidade>()
+        ["formato"] = Enum.GetNames<Domain.Enums.FormatoUnidade>(),
+        ["formaPagamento"] = Enum.GetNames<Domain.Enums.FormaPagamento>()
     };
 
     public static string MensagemDeFormatoInvalido(string campo)
