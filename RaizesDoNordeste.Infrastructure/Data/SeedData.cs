@@ -66,9 +66,10 @@ public static class SeedData
         // Criar unidades de teste
         var unidades = new[]
         {
-            new Domain.Entities.Unidade("Fortaleza Centro", "Rua Principal, 123", "(85) 1234-5678"),
-            new Domain.Entities.Unidade("Recife Boa Viagem", "Av. Boa Viagem, 456", "(81) 2345-6789"),
-            new Domain.Entities.Unidade("Salvador Barra", "Av. Barra, 789", "(71) 3456-7890")
+            new Domain.Entities.Unidade("Fortaleza Centro", "Rua Principal, 123", "(85) 1234-5678", "CE"),
+            new Domain.Entities.Unidade("Recife Boa Viagem", "Av. Boa Viagem, 456", "(81) 2345-6789", "PE"),
+            new Domain.Entities.Unidade("Salvador Barra", "Av. Barra, 789", "(71) 3456-7890", "BA",
+                Domain.Enums.FormatoUnidade.Reduzido)
         };
 
         await context.Unidades.AddRangeAsync(unidades);

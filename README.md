@@ -85,7 +85,24 @@ Para usar no Swagger: faça `POST /api/auth/login`, copie o `token` e clique em 
 | POST | `/api/auth/register` | Público | Cadastra usuário (perfil Cliente) |
 | POST | `/api/auth/login` | Público | Autentica e retorna token JWT |
 | GET | `/api/auth/me` | Autenticado | Dados do usuário do token |
+| GET | `/api/unidades?page=1&limit=10` | Público | Lista unidades ativas (paginado) |
+| GET | `/api/unidades/{id}` | Público | Detalhe da unidade |
+| POST | `/api/unidades` | Admin | Cadastra unidade |
+| PUT | `/api/unidades/{id}` | Admin, Gerente | Atualiza unidade (inclusive ativar/desativar) |
+| GET | `/api/unidades/{id}/produtos?page=1&limit=10` | Público | Cardápio da unidade, com estoque e disponibilidade |
+| POST | `/api/unidades/{id}/produtos` | Admin, Gerente | Cadastra produto com estoque inicial |
+| GET | `/api/produtos/{id}` | Público | Detalhe do produto |
+| PUT | `/api/produtos/{id}` | Admin, Gerente | Atualiza preço, descrição e disponibilidade |
 | GET | `/health` | Público | Verificação de saúde da API |
+
+### Regras de negócio implementadas
+
+- **Formato da unidade**: `CozinhaCompleta` ou `Reduzido`. Unidades reduzidas aceitam no máximo 15 produtos ativos.
+- **Cardápio por unidade**: cada unidade tem seus próprios produtos e preços (variações regionais).
+- **Disponibilidade**: um produto só aparece como `disponivel` se estiver ativo e tiver estoque na unidade.
+- **Produtos sazonais**: são desativados (`ativo: false`) fora de época, preservando o histórico de pedidos.
+- **Unicidade**: nome de unidade único na rede; nome de produto único dentro da unidade (409).
+- **Paginação**: `page` ≥ 1 e `limit` entre 1 e 100; valores fora disso retornam 400.
 
 A lista é atualizada a cada etapa; a documentação completa (exemplos e status codes) está no Swagger.
 

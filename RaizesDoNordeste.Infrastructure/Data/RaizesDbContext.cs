@@ -33,9 +33,13 @@ public class RaizesDbContext : IdentityDbContext
             entity.Property(e => e.Nome).IsRequired().HasMaxLength(255);
             entity.Property(e => e.Endereco).IsRequired().HasMaxLength(500);
             entity.Property(e => e.Telefone).HasMaxLength(20);
+            entity.Property(e => e.Uf).IsRequired().HasMaxLength(2);
+            entity.Property(e => e.Formato).IsRequired().HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.Ativa).IsRequired();
             entity.Property(e => e.DataCriacao).IsRequired();
             entity.HasQueryFilter(e => !e.Deletado);
-            entity.HasIndex(e => e.Nome);
+            entity.HasIndex(e => e.Nome).IsUnique();
+            entity.HasIndex(e => e.Uf);
         });
 
         // Configurações de Produto
@@ -47,6 +51,7 @@ public class RaizesDbContext : IdentityDbContext
             entity.Property(e => e.Preco).HasPrecision(10, 2).IsRequired();
             entity.Property(e => e.Ativo).IsRequired();
             entity.HasQueryFilter(e => !e.Deletado);
+            entity.HasIndex(e => new { e.UnidadeId, e.Nome }).IsUnique();
             entity.HasOne(e => e.Unidade)
                 .WithMany(u => u.Produtos)
                 .HasForeignKey(e => e.UnidadeId)

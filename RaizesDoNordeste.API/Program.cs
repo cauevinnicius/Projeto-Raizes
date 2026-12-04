@@ -8,8 +8,10 @@ using RaizesDoNordeste.API.Extensions;
 using RaizesDoNordeste.API.Middleware;
 using RaizesDoNordeste.Application.Services;
 using RaizesDoNordeste.Application.Settings;
+using RaizesDoNordeste.Infrastructure;
 using RaizesDoNordeste.Infrastructure.Data;
 using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,8 +40,11 @@ builder.Services.AddIdentityCore<IdentityUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<RaizesDbContext>();
 
-// ---------- Serviços de aplicação ----------
+// ---------- Repositórios e serviços de aplicação ----------
+builder.Services.AddRepositorios();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UnidadeService>();
+builder.Services.AddScoped<ProdutoService>();
 
 // ---------- Autenticação JWT ----------
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -81,19 +86,15 @@ builder.Services.AddAuthorization();
 
 // ---------- Controllers + erro de validação padronizado ----------
 builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        // Enums trafegam como texto ("CozinhaCompleta", "App"...); números não são aceitos
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)))
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
-        {
-            var detalhes = context.ModelState
-                .Where(e => e.Value?.Errors.Count > 0)
-                .ToDictionary(
-                    e => string.IsNullOrEmpty(e.Key) ? "body" : e.Key,
-                    e => e.Value!.Errors.Select(x => string.IsNullOrEmpty(x.ErrorMessage) ? "Valor inválido" : x.ErrorMessage).ToArray());
-
-            return new BadRequestObjectResult(ErroResponseFactory.Criar(
-                context.HttpContext, "ValidationError", "Um ou mais campos são inválidos.", detalhes));
-        };
+            new BadRequestObjectResult(ErroResponseFactory.Criar(
+                context.HttpContext, "ValidationError", "Um ou mais campos são inválidos.",
+                ErroResponseFactory.DetalhesDeValidacao(context.ModelState)));
     });
 
 builder.Services.AddHealthChecks();

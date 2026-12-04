@@ -490,7 +490,8 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UnidadeId");
+                    b.HasIndex("UnidadeId", "Nome")
+                        .IsUnique();
 
                     b.ToTable("Produtos");
                 });
@@ -500,6 +501,9 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("DataAtualizacao")
                         .HasColumnType("TEXT");
@@ -515,6 +519,11 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Formato")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -525,9 +534,17 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Uf")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Nome");
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.HasIndex("Uf");
 
                     b.ToTable("Unidades");
                 });
