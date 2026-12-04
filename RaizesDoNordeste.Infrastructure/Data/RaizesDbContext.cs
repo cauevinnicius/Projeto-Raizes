@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RaizesDoNordeste.Domain.Entities;
@@ -80,8 +81,14 @@ public class RaizesDbContext : IdentityDbContext
         modelBuilder.Entity<Pedido>(entity =>
         {
             entity.HasKey(e => e.Id);
-            entity.Property(e => e.CanalPedido).IsRequired();
-            entity.Property(e => e.StatusPedido).IsRequired();
+            entity.Property(e => e.UsuarioId).IsRequired().HasMaxLength(450);
+            // Enums gravados como texto: legíveis no banco e estáveis se a ordem do enum mudar
+            entity.Property(e => e.CanalPedido).IsRequired().HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.StatusPedido).IsRequired().HasConversion<string>().HasMaxLength(30);
+            entity.HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(e => e.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(e => e.ValorTotal).HasPrecision(10, 2).IsRequired();
             entity.Property(e => e.Observacoes).HasMaxLength(500);
             entity.HasQueryFilter(e => !e.Deletado);
@@ -95,6 +102,7 @@ public class RaizesDbContext : IdentityDbContext
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(new[] { nameof(Pedido.UsuarioId), nameof(Pedido.DataCriacao) });
             entity.HasIndex(new[] { nameof(Pedido.UnidadeId), nameof(Pedido.StatusPedido) });
+            entity.HasIndex(e => e.CanalPedido);
         });
 
         // Configurações de ItemPedido
@@ -115,7 +123,7 @@ public class RaizesDbContext : IdentityDbContext
         modelBuilder.Entity<Pagamento>(entity =>
         {
             entity.HasKey(e => e.Id);
-            entity.Property(e => e.StatusPagamento).IsRequired();
+            entity.Property(e => e.StatusPagamento).IsRequired().HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.Resultado).HasMaxLength(1000);
             entity.Property(e => e.ValorProcessado).HasPrecision(10, 2).IsRequired();
             entity.HasQueryFilter(e => !e.Deletado);
@@ -132,7 +140,12 @@ public class RaizesDbContext : IdentityDbContext
             entity.Property(e => e.Pontos).IsRequired().HasDefaultValue(0);
             entity.Property(e => e.ConsentimentoFidelizacao).IsRequired().HasDefaultValue(false);
             entity.HasQueryFilter(e => !e.Deletado);
+            entity.Property(e => e.UsuarioId).IsRequired().HasMaxLength(450);
             entity.HasIndex(e => e.UsuarioId).IsUnique();
+            entity.HasOne<IdentityUser>()
+                .WithOne()
+                .HasForeignKey<Fidelidade>(e => e.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         // Configurações de AuditoriaLog
@@ -142,6 +155,8 @@ public class RaizesDbContext : IdentityDbContext
             entity.Property(e => e.Acao).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Descricao).HasMaxLength(2000);
             entity.Property(e => e.IpAddress).HasMaxLength(50);
+            // Sem FK: o log de auditoria deve sobreviver à exclusão/anonimização do usuário
+            entity.Property(e => e.UsuarioId).HasMaxLength(450);
             entity.HasQueryFilter(e => !e.Deletado);
             entity.HasIndex(e => e.DataCriacao);
             entity.HasIndex(e => e.UsuarioId);

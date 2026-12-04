@@ -7,10 +7,11 @@ namespace RaizesDoNordeste.Domain.Entities;
 /// </summary>
 public class Pedido : EntityBase
 {
-    public Guid UsuarioId { get; set; }
+    /// <summary>Usuário que registrou o pedido (Id do ASP.NET Identity).</summary>
+    public string UsuarioId { get; set; } = string.Empty;
     public Guid UnidadeId { get; set; }
     public CanalPedido CanalPedido { get; set; }
-    public StatusPedido StatusPedido { get; set; } = StatusPedido.Criado;
+    public StatusPedido StatusPedido { get; set; } = StatusPedido.AguardandoPagamento;
     public decimal ValorTotal { get; set; }
     public string Observacoes { get; set; } = string.Empty;
 
@@ -21,12 +22,21 @@ public class Pedido : EntityBase
 
     public Pedido() { }
 
-    public Pedido(Guid usuarioId, Guid unidadeId, CanalPedido canalPedido, string observacoes = "")
+    public Pedido(string usuarioId, Guid unidadeId, CanalPedido canalPedido, string observacoes = "")
     {
         UsuarioId = usuarioId;
         UnidadeId = unidadeId;
         CanalPedido = canalPedido;
         Observacoes = observacoes;
+    }
+
+    /// <summary>
+    /// Adiciona um item usando o preço vigente do produto (o cliente não informa preço).
+    /// </summary>
+    public void AdicionarItem(Produto produto, int quantidade)
+    {
+        Itens.Add(new ItemPedido(Id, produto.Id, quantidade, produto.Preco) { Produto = produto });
+        CalcularValorTotal();
     }
 
     /// <summary>

@@ -5,14 +5,14 @@ namespace RaizesDoNordeste.Domain.Entities;
 /// </summary>
 public class Fidelidade : EntityBase
 {
-    public Guid UsuarioId { get; set; }
+    public string UsuarioId { get; set; } = string.Empty;
     public int Pontos { get; set; }
     public bool ConsentimentoFidelizacao { get; set; } = false;
     public DateTime? DataConsentimento { get; set; }
 
     public Fidelidade() { }
 
-    public Fidelidade(Guid usuarioId)
+    public Fidelidade(string usuarioId)
     {
         UsuarioId = usuarioId;
         Pontos = 0;

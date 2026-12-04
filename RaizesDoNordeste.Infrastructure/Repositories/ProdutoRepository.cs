@@ -36,6 +36,12 @@ public class ProdutoRepository : IProdutoRepository
             .Include(p => p.Estoques)
             .FirstOrDefaultAsync(p => p.Id == id);
 
+    public async Task<IReadOnlyList<Produto>> ObterPorIdsAsync(IEnumerable<Guid> ids)
+    {
+        var lista = ids.Distinct().ToList();
+        return await _context.Produtos.Where(p => lista.Contains(p.Id)).ToListAsync();
+    }
+
     public Task<bool> NomeEmUsoNaUnidadeAsync(Guid unidadeId, string nome, Guid? ignorarId = null)
         => _context.Produtos.AnyAsync(p =>
             p.UnidadeId == unidadeId &&

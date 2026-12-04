@@ -30,13 +30,32 @@ public static class ErroResponseFactory
         {
             return errosDeJson.ToDictionary(
                 e => e.Key == "$" ? "body" : e.Key.TrimStart('$', '.'),
-                _ => new[] { "Valor ausente ou em formato inválido" });
+                e => new[] { MensagemDeFormatoInvalido(e.Key) });
         }
 
         return erros.ToDictionary(
             e => string.IsNullOrEmpty(e.Key) ? "body" : e.Key,
             e => e.Value!.Errors
                 .Select(x => string.IsNullOrEmpty(x.ErrorMessage) ? "Valor inválido" : x.ErrorMessage)
+                .Select(msg => msg.StartsWith("O valor") && ValoresAceitos.TryGetValue(e.Key, out var valores)
+                    ? $"{msg}. Valores aceitos: {string.Join(", ", valores)}"
+                    : msg)
                 .ToArray());
+    }
+
+    /// <summary>Valores aceitos dos campos enumerados, para orientar o consumidor da API.</summary>
+    private static readonly Dictionary<string, string[]> ValoresAceitos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["canalPedido"] = Enum.GetNames<Domain.Enums.CanalPedido>(),
+        ["status"] = Enum.GetNames<Domain.Enums.StatusPedido>(),
+        ["formato"] = Enum.GetNames<Domain.Enums.FormatoUnidade>()
+    };
+
+    public static string MensagemDeFormatoInvalido(string campo)
+    {
+        var nome = campo.TrimStart('$', '.').Split('.').Last();
+        return ValoresAceitos.TryGetValue(nome, out var valores)
+            ? $"Valor ausente ou inválido. Valores aceitos: {string.Join(", ", valores)}"
+            : "Valor ausente ou em formato inválido";
     }
 }

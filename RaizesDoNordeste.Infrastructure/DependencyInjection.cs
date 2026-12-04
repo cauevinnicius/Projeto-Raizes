@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RaizesDoNordeste.Domain.Interfaces;
+using RaizesDoNordeste.Infrastructure.Data;
 using RaizesDoNordeste.Infrastructure.Repositories;
 
 namespace RaizesDoNordeste.Infrastructure;
@@ -13,6 +14,9 @@ public static class DependencyInjection
     {
         services.AddScoped<IUnidadeRepository, UnidadeRepository>();
         services.AddScoped<IProdutoRepository, ProdutoRepository>();
+        services.AddScoped<IPedidoRepository, PedidoRepository>();
+        services.AddScoped<IEstoqueRepository, EstoqueRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }
 }

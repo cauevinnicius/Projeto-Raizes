@@ -239,7 +239,8 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("UsuarioId")
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -316,7 +317,9 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(0);
 
-                    b.Property<Guid>("UsuarioId")
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -393,8 +396,10 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("StatusPagamento")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("StatusPagamento")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("ValorProcessado")
                         .HasPrecision(10, 2)
@@ -414,8 +419,10 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CanalPedido")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("CanalPedido")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DataAtualizacao")
                         .HasColumnType("TEXT");
@@ -431,13 +438,17 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("StatusPedido")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("StatusPedido")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("UnidadeId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("UsuarioId")
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ValorTotal")
@@ -445,6 +456,8 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CanalPedido");
 
                     b.HasIndex("UnidadeId", "StatusPedido");
 
@@ -619,6 +632,15 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                     b.Navigation("Unidade");
                 });
 
+            modelBuilder.Entity("RaizesDoNordeste.Domain.Entities.Fidelidade", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("RaizesDoNordeste.Domain.Entities.Fidelidade", "UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RaizesDoNordeste.Domain.Entities.ItemPedido", b =>
                 {
                     b.HasOne("RaizesDoNordeste.Domain.Entities.Pedido", "Pedido")
@@ -654,6 +676,12 @@ namespace RaizesDoNordeste.Infrastructure.Migrations
                     b.HasOne("RaizesDoNordeste.Domain.Entities.Unidade", "Unidade")
                         .WithMany("Pedidos")
                         .HasForeignKey("UnidadeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

@@ -45,6 +45,7 @@ builder.Services.AddRepositorios();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UnidadeService>();
 builder.Services.AddScoped<ProdutoService>();
+builder.Services.AddScoped<PedidoService>();
 
 // ---------- Autenticação JWT ----------
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -85,9 +86,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // ---------- Controllers + erro de validação padronizado ----------
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        // Mensagens de binding (query string / rota) em português
+        var m = options.ModelBindingMessageProvider;
+        m.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"O valor '{valor}' é inválido para {campo}");
+        m.SetValueIsInvalidAccessor(valor => $"O valor '{valor}' é inválido");
+        m.SetValueMustBeANumberAccessor(campo => $"{campo} deve ser um número");
+        m.SetMissingBindRequiredValueAccessor(campo => $"{campo} é obrigatório");
+        m.SetValueMustNotBeNullAccessor(campo => $"{campo} não pode ser nulo");
+        m.SetNonPropertyAttemptedValueIsInvalidAccessor(valor => $"O valor '{valor}' é inválido");
+        m.SetUnknownValueIsInvalidAccessor(campo => $"Valor inválido para {campo}");
+        m.SetMissingRequestBodyRequiredValueAccessor(() => "O corpo da requisição é obrigatório");
+    })
     .AddJsonOptions(options =>
-        // Enums trafegam como texto ("CozinhaCompleta", "App"...); números não são aceitos
+        // Enums trafegam como texto ("APP", "CozinhaCompleta"...); números não são aceitos
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)))
     .ConfigureApiBehaviorOptions(options =>
     {

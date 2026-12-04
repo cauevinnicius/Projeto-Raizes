@@ -93,6 +93,9 @@ Para usar no Swagger: faça `POST /api/auth/login`, copie o `token` e clique em 
 | POST | `/api/unidades/{id}/produtos` | Admin, Gerente | Cadastra produto com estoque inicial |
 | GET | `/api/produtos/{id}` | Público | Detalhe do produto |
 | PUT | `/api/produtos/{id}` | Admin, Gerente | Atualiza preço, descrição e disponibilidade |
+| POST | `/api/pedidos` | Autenticado | Cria pedido (`canalPedido` obrigatório) e reserva estoque |
+| GET | `/api/pedidos?canalPedido=APP&status=...&unidadeId=...&page=1&limit=10` | Autenticado | Lista pedidos com filtros (cliente vê só os próprios) |
+| GET | `/api/pedidos/{id}` | Autenticado | Detalhe do pedido (cliente só acessa os próprios) |
 | GET | `/health` | Público | Verificação de saúde da API |
 
 ### Regras de negócio implementadas
@@ -103,6 +106,16 @@ Para usar no Swagger: faça `POST /api/auth/login`, copie o `token` e clique em 
 - **Produtos sazonais**: são desativados (`ativo: false`) fora de época, preservando o histórico de pedidos.
 - **Unicidade**: nome de unidade único na rede; nome de produto único dentro da unidade (409).
 - **Paginação**: `page` ≥ 1 e `limit` entre 1 e 100; valores fora disso retornam 400.
+- **Multicanalidade**: `canalPedido` (`APP`, `TOTEM`, `BALCAO`, `PICKUP`, `WEB`) é obrigatório na criação
+  e pode ser usado como filtro na listagem; ausente ou inválido retorna 400 com os valores aceitos.
+- **Preço calculado no servidor**: o cliente envia apenas produto e quantidade; o preço vem do cardápio da
+  unidade e fica registrado no item (histórico preservado mesmo se o preço mudar depois).
+- **Reserva de estoque**: ao criar o pedido o estoque é baixado na mesma transação. A baixa usa um `UPDATE`
+  condicional (`WHERE Quantidade >= x`), evitando vender acima do estoque com pedidos simultâneos.
+  Estoque insuficiente retorna 409 e nada é alterado.
+- **Status inicial**: todo pedido nasce como `AguardandoPagamento`.
+  Ciclo: `AguardandoPagamento → Pago → EmPreparo → Pronto → Entregue` (alternativos: `PagamentoRecusado`, `Cancelado`).
+- **Privacidade**: clientes só listam e consultam os próprios pedidos (pedido de terceiros retorna 404).
 
 A lista é atualizada a cada etapa; a documentação completa (exemplos e status codes) está no Swagger.
 
