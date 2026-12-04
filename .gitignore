@@ -49,4 +49,5 @@ logs/
 
 # Arquivos locais de planejamento/anotações (não versionar)
 *.md
+!README.md
 *.ps1
