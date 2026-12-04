@@ -1,0 +1,52 @@
+# Arquivos do Visual Studio
+.vs/
+.vscode/
+*.sln.iml
+
+# Arquivos de build
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# Arquivos de banco de dados
+*.db
+*.db-shm
+*.db-wal
+
+# Variáveis de ambiente
+.env
+.env.local
+
+# NuGet
+.nuget/
+packages/
+*.nupkg
+*.snupkg
+
+# Migrações (opcional - manter no controle de versão)
+# Migrations/
+
+# Logs
+logs/
+*.log
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Arquivos locais de planejamento/anotações (não versionar)
+*.md
+*.ps1
